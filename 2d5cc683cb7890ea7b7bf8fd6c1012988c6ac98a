@@ -1,0 +1,37 @@
+{
+ "schema": 2,
+ "student": "NE6125020",
+ "email": "reinaldoyang5@gmail.com",
+ "head": "2d5cc683cb7890ea7b7bf8fd6c1012988c6ac98a",
+ "base": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala"
+ ],
+ "change_sha256": "8de6de3bbfdb24f0d8d72b72a6b5d0dd72e2ea38a39226dfbf4825ba20c3dbcb",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+   "line": 193,
+   "exercise": "1.10",
+   "quote": "      r.rd             := write_back.io.retire_rd",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "retire_rd is the register being changed, if it's not changed it will be 0. WB already solvesd be wrong for instructions that don't write to a register."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala",
+   "line": 44,
+   "exercise": "1.8",
+   "quote": "  val changes = io.commit && io.rd_write && io.rd =/= 0.U",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "input: addi x0, x0, 5. rd = x0, so changes = 0\nif rd=/=0 is not written, the changes would be 1, and the record would say x0 = 5"
+  }
+ ],
+ "answered_at": "2026-12-20T18:35:48+0800"
+}
