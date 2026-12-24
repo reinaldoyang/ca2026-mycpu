@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "NE6125020",
+ "email": "reinaldoyang5@gmail.com",
+ "head": "0820573eecc015ab211d873de831f185246aceaa",
+ "base": "b772f4fe68bef7a8db07dee7dcf8daf7e98e7cb7",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "e2a827493ea9b403c219f432ca77568fbb01988982a6fb983d626da20c06c5f1",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 419,
+   "exercise": "3.2",
+   "quote": "    mcause_code      := Mux(io.trap.interrupt, irq_cause, io.trap.cause) // an interrupt wins over an exception",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "this line decides which code is saved as the reason for the trap. For an interrupt, it will save irq_cause, otherwise it's the execptions's code. If both happen in the same cycle, interrupt will win. This mattesr in the cycle where the trap is taken (trap_taken = 1). mcause_code is the register, the new value is there from the next cycle"
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+   "line": 329,
+   "exercise": "3.8",
+   "quote": "      c.fetch_fault       -> RaisedException(Trap.InstAccessFault.U, c.pc),",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "if the program jumps to a memory without address, for example 0x90000000, the fetch fails, the line will give cause = 1, which is instruction access fault, and also the tval = 0x90000000, the pc. if the line is wrong, the next line would win, the core will then report cause 2 and tval 0j, the golden model will report cuase 1, and the pc, so the memory won't fial, but the jump will be different"
+  }
+ ],
+ "answered_at": "2026-12-24T16:32:28+0800"
+}
