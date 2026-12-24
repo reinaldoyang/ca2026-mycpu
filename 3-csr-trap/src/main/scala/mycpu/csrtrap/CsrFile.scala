@@ -260,7 +260,10 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // value `rdata` and from `operand` (the source register, or the zero-extended immediate), for
   // each of the three operations of `CsrOp` (Unprivileged spec, "Zicsr" extension, the
   // descriptions of CSRRW, CSRRS and CSRRC; bootcamp 2.3 for `MuxLookup` and bitwise operators).
-  val wdata = ?
+  // csrrw: write the operand; csrrs: set the operand's bits; csrrc: clear the operand's bits
+  val wdata = Mux(cmd.op === CsrOp.Rw, operand,
+              Mux(cmd.op === CsrOp.Rs, rdata | operand,
+                                       rdata & ~operand))
   io.csr.wdata := wdata
 
   val trap_taken = io.trap.exception || io.trap.interrupt
@@ -272,7 +275,12 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // at `addr`; which addresses are read-only is a property of the address (Privileged spec §2.1,
   // "CSR Address Mapping Conventions"). A CSR whose fields are hardwired or WARL is not
   // read-only in this sense: writing it is legal (handout §T3.1).
-  ?
+  // csrrw always writes; csrrs/csrrc write only if the rs1 field (or the immediate) is not 0
+  writes := cmd.op === CsrOp.Rw || cmd.rs1 =/= 0.U
+  // illegal: no CSR at this address, or a write to a read-only address (top two address bits = 11)
+  io.csr.illegal := io.csr.cmd.valid && (!exists || (writes && addr(11, 10) === 3.U))
+  // really write only if it's a valid, legal write and no trap is taken this cycle
+  io.csr.write := io.csr.cmd.valid && writes && !io.csr.illegal && !trap_taken
 
   /** Whether the instruction writes the CSR at `a` in this cycle. */
   def writes_to(a: Int): Bool = io.csr.write && addr === a.U
@@ -326,7 +334,21 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // `writes_to(address)` says that the instruction writes that CSR in this cycle, with `wdata`;
   // a high half is 0x80 above its low half; `event_pulses(id)` is the pulse of event `id`
   // (Privileged spec §3.1.10 and §3.1.12; handout §T3.4; bootcamp 2.4 for `Cat`).
-  ?
+  for ((counter, low_addr, n) <- counters){
+    // what this counter counts: every cycle, every retired instruction, or its selected event
+    val increment = n match {
+      case 0 => true.B
+      case 2 => instruction_retired
+      case _ => event_pulses(hpm_events(n - firstHpm))
+    }
+    when(writes_to(low_addr)) {
+      counter := Cat(counter(63, 32), wdata)            // write the low half, keep the high half
+    }.elsewhen(writes_to(low_addr + 0x80)) {
+      counter := Cat(wdata, counter(31, 0))             // write the high half, keep the low half
+    }.elsewhen(!mcountinhibit(n) && increment) {
+      counter := counter + 1.U                          // count, unless inhibited
+    }
+  }
 
   // ---- interrupts (T3-03)
   val irq_cause = Wire(UInt(4.W))
@@ -336,7 +358,16 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // is the one the specification ranks highest; when none can, the cause is not looked at
   // (Privileged spec §3.1.9, "Machine Interrupt Registers", for the condition and the priority
   // order; §3.1.6.1 for the global enable; §3.3.3 for what ends a WFI; handout §T3.3).
-  ?
+  // for each interrupt: is it pending (mip) and enabled (mie)?
+  val external = mip(Mei) && mie(Mei)
+  val software = mip(Msi) && mie(Msi)
+  val timer    = mip(Mti) && mie(Mti)
+  // if several are ready, external goes first, then software, then timer
+  irq_cause := Mux(external, Mei.U, Mux(software, Msi.U, Mti.U))
+  // any of them ends a WFI, even if interrupts are turned off globally
+  io.irq.wake := external || software || timer
+  // but it is only taken if interrupts are turned on globally (mstatus.MIE)
+  io.irq.valid := io.irq.wake && mstatus_mie
   io.irq.cause := irq_cause
 
   // ---- trap return and trap entry (T3-02)
@@ -347,7 +378,11 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // saved and leaves the saved copy in the state the specification gives it. `MPP` is hardwired
   // in an M-mode-only hart and needs nothing (Privileged spec §3.1.6.1, "Privilege and Global
   // Interrupt-Enable Stack in mstatus register", and §3.3.2, "Trap-Return Instructions").
-  ?
+  // mret: restore the interrupt enable saved at trap entry, and set the saved copy to 1
+  when(mret_taken) {
+    mstatus_mie  := mstatus_mpie
+    mstatus_mpie := true.B
+  }
 
   // [CA26: Exercise 3.4] Where a trap goes
   // Contract: `io.trap.handler_pc` is the address of the handler by `mtvec` (`mtvec_base` is
@@ -355,7 +390,11 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // is high and for an exception otherwise, modulo 2^32. `io.trap.interrupt` comes late in the
   // cycle, so no arithmetic may wait for it (`HandlerPathSpec` checks it; Privileged spec §3.1.7,
   // "Machine Trap-Vector Base-Address Register"; handout §T3.2; bootcamp 2.4 for `Cat`).
-  io.trap.handler_pc := ?
+  // direct mode: every trap goes to BASE; vectored mode: an interrupt goes to BASE + 4 x cause
+  // the addition is done first, so it doesn't wait for the late io.trap.interrupt
+  io.trap.handler_pc := Mux(io.trap.interrupt && mtvec_mode === 1.U,
+                            Cat(mtvec_base, 0.U(2.W)) + Cat(irq_cause, 0.U(2.W)),
+                            Cat(mtvec_base, 0.U(2.W)))
 
   // a core's pc is always word-aligned (IALIGN is 32), it takes only an interrupt that is
   // requested, and it raises only the exceptions of T3-02
@@ -374,7 +413,14 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // high, and what `mtval` gets). Nothing else writes these registers in such a cycle: a CSR
   // write and an `mret` are canceled above (Privileged spec §3.1.6.1 for `mstatus`, §3.1.14
   // `mepc`, §3.1.15 `mcause` and its Interrupt bit, §3.1.16 `mtval`; handout §T3.2).
-  ?
+  when(trap_taken){
+    mepc             := io.trap.epc                                   // where to come back to
+    mcause_interrupt := io.trap.interrupt                             // bit 31: interrupt or exception
+    mcause_code      := Mux(io.trap.interrupt, irq_cause, io.trap.cause) // an interrupt wins over an exception
+    mtval            := Mux(io.trap.interrupt, 0.U, io.trap.tval)     // interrupts set mtval to 0
+    mstatus_mpie     := mstatus_mie                                   // save the interrupt enable
+    mstatus_mie      := false.B                                       // and turn interrupts off
+  }
 }
 
 object CsrFile {
