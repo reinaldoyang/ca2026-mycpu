@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "NE6125020",
+ "email": "reinaldoyang5@gmail.com",
+ "head": "1f764b19d82b500919873db8da0b6281d656cef7",
+ "base": "0820573eecc015ab211d873de831f185246aceaa",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala"
+ ],
+ "change_sha256": "c7fd3fbae583d87487173540658c932d9029aee5309fb8827c8ad9e2a892d1d2",
+ "questions": [
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+   "line": 408,
+   "exercise": "4.5",
+   "quote": "  completes := mem.valid && memory.io.done && (!mm.sys.wfi || wake)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "the instruction in MEM is finished when there is a valid one, it's not waiting for memory, or it's not a WFI, or a WFI that was woken from interrupt, it must be ||, if it's &&, normal instruction like add would need an interrupot to finish, the whole pipeline would get stuck"
+  },
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+   "line": 80,
+   "exercise": "4.2",
+   "quote": "             (reads(io.mem) && io.mem.late && io.mem.waits)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "the instruction in ID must wait only if all 3 conditions are true: it needs the register that the instruction in value comes late, and memory hasn't answered yet, without io.mem.waits, it would wait even when the load is finishing in this cycle. if the whole line were missing, the instruction could go to EX before the load has its data, and use an old value"
+  }
+ ],
+ "answered_at": "2026-12-24T21:32:34+0800"
+}
