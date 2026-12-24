@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "NE6125020",
+ "email": "reinaldoyang5@gmail.com",
+ "head": "b772f4fe68bef7a8db07dee7dcf8daf7e98e7cb7",
+ "base": "2d5cc683cb7890ea7b7bf8fd6c1012988c6ac98a",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala"
+ ],
+ "change_sha256": "07eccfdbbd94c71812773014159507dffddfc8dc20e6878df0005fcf142cb4a2",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+   "line": 182,
+   "exercise": "2.1",
+   "quote": "      Kind.Ebreak -> alu.copy(ebreak = true)                      // ebreak: stops the core, no rd",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "this line make a row with ebreak set to true, and other flags as false, so the core will stop and no register will be written. if the line were just \"alu\", the core would not stop, it will continue to pc + 4, this will cause a difference with the golden model, so then the test will fail"
+  },
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+   "line": 182,
+   "exercise": "2.3",
+   "quote": "    val diff    = shifted - divisor",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "if we take 7/2, the remainder will be 1, and next bit is 1, so shifted will be 3. diff will be 3-2=1, it's not negative, so it will fit, the quotient bit is 1, and the new remainder will be 1, the final result is 3 remainder 1"
+  }
+ ],
+ "answered_at": "2026-12-24T15:59:13+0800"
+}
