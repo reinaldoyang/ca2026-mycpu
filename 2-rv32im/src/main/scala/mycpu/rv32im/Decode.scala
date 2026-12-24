@@ -170,7 +170,17 @@ object Decode {
     // the instruction is (`load`, `store`, `branch`, `jal`, `jalr`, `ecall`, `ebreak`), whether
     // it writes `rd`, and from where (`writes`). A kind that only moves the pc on sets nothing
     // (bootcamp 5.1 for the instruction formats, 5.3 for `Kind`; handout §T2.1).
-    val rows: Seq[(Kind.Type, ControlRow)] = ?
+    val rows: Seq[(Kind.Type, ControlRow)] = Seq(
+      Kind.Alu    -> writes(ResultSource.Alu),                    // add, addi, lui...: rd gets the ALU result
+      Kind.Load   -> writes(ResultSource.Load).copy(load = true), // load: rd gets the value from memory
+      Kind.Store  -> alu.copy(store = true),                      // store: writes memory, not rd
+      Kind.Branch -> alu.copy(branch = true),                     // branch: may jump, does not write rd
+      Kind.Jal    -> writes(ResultSource.Link).copy(jal = true),  // jal: rd gets the return address (pc + 4)
+      Kind.Jalr   -> writes(ResultSource.Link).copy(jalr = true), // jalr: rd gets the return address (pc + 4)
+      Kind.Fence  -> alu,                                         // fence: does nothing here, just moves to the next instruction
+      Kind.Ecall  -> alu.copy(ecall = true),                      // ecall: stops the core, no rd
+      Kind.Ebreak -> alu.copy(ebreak = true)                      // ebreak: stops the core, no rd
+    )
     // collectFirst would hide a second row of a kind behind the first one
     require(rows.map(_._1.litValue).distinct.size == rows.size, "a kind has two control rows")
     rows
@@ -203,14 +213,21 @@ object Decode {
   // any registers. A word that differs in a fixed bit of the encoding must not match, or an
   // illegal word becomes legal (Unprivileged spec, "M" extension and the instruction listings;
   // bootcamp 5.3 for `BitPat`; handout §T2.1).
-  private def mPattern(funct3: Int): BitPat = ?
+  // the bit pattern of an M instruction: funct7 = 0000001, any registers, this funct3, opcode OP (0110011)
+  // funct7 = 0000001 is what tells "mul" apart from "add", which has the same opcode
+  private def mPattern(funct3: Int): BitPat =
+    BitPat("b0000001") ## any(10) ## BitPat(funct3.U(3.W)) ## any(5) ## BitPat("b0110011")
 
   // [CA26: Exercise 2.1] The rows of the decode table, and the result of the execute stage
   // Contract: the rows of a multiplication and of a division. Both write `rd`; the operands
   // are the two registers, which reach the multiplier and the divider directly, not through
   // the ALU (bootcamp 5.3 for don't-care fields; handout §T2.1).
-  private def mulRow(op: MulOp.Type): ControlRow = ?
-  private def divRow(op: DivOp.Type): ControlRow = ?
+  // multiply: writes rd with the multiplier's result; it does not use the ALU, so the ALU fields stay empty
+  private def mulRow(op: MulOp.Type): ControlRow =
+    ControlRow(rdWrite = true, rdSource = Some(ResultSource.Mul), mulOp = Some(op))
+  // divide / remainder: writes rd with the divider's result; it does not use the ALU either
+  private def divRow(op: DivOp.Type): ControlRow =
+    ControlRow(rdWrite = true, rdSource = Some(ResultSource.Div), divOp = Some(op))
 
   /** The eight M instructions. */
   def m: Seq[DecodeEntry] = mNames.zipWithIndex.map { case (name, funct3) =>
