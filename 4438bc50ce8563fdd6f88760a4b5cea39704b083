@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "NE6125020",
+ "email": "reinaldoyang5@gmail.com",
+ "head": "4438bc50ce8563fdd6f88760a4b5cea39704b083",
+ "base": "1f764b19d82b500919873db8da0b6281d656cef7",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala"
+ ],
+ "change_sha256": "667b4c19c0c19c0561f583388c8efb0c24cfb256ee1fad27286adbc107b68354",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Vga.scala",
+   "line": 211,
+   "exercise": "5.7",
+   "quote": "  val row = v(9, 2)",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "this line decide which row of the stored picture is drawn, the picture have 120 rows and 480 lines, so each row is shown on 4 lines. v(9, 2) drops the low 3 bits, same as dividing v by 4. the value matter when tick is 1, the word is then read from the framebuffer, the color is shown one pixel later. the signal word_number reads it, to calculate memory address"
+  },
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+   "line": 132,
+   "exercise": "5.1",
+   "quote": "  val resp = Mux(is_write, io.axi.b.bits.resp, io.axi.r.bits.resp)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "write will get an answer on the B channel, read will get it on the R channel, this line will pick which one is right from is_writer. If it always used R, the error of failed write will be missed, if the two inputs of the Mux is swapped, it would also be wrog for both reads and writes"
+  }
+ ],
+ "answered_at": "2026-12-25T16:34:13+0800"
+}
