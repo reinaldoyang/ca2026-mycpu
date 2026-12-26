@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "NE6125020",
+ "email": "reinaldoyang5@gmail.com",
+ "head": "4e79a12bf0a9a10bf7c1533e8739beabbbc14ca2",
+ "base": "4438bc50ce8563fdd6f88760a4b5cea39704b083",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "fe715a23907c9dbcb72ccf5ce6bdb28fb458eaaba374fc6f9dba10410660d736",
+ "questions": [
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 32,
+   "exercise": null,
+   "quote": "    li      t0, 1024        # a quarter turn",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "it puts 1024 into t0, bgeu can only compare 2 registers, so 1024 has to be in a register first. If a0 is 1024 or less, r is correct. If not, the code doubles t0 to 2048 and calculate 2048 - a0. without it, a call would cost 1 cycles less, because one sintruction less runs."
+  },
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 25,
+   "exercise": null,
+   "quote": "    andi    t0, a1, 1       # is the last bit of a1 a 1?",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "it reads a1 and writes t0, a1 holds the remaining bits of the second number, and t0 becomes 1 if last bit is 1, otherwise 0. a1 itself don't change. t0 is a temporary register, so routine may change. The rule is that s0 to s11 and sp must have the same values at the end as at the start."
+  }
+ ],
+ "answered_at": "2026-12-26T18:03:22+0800"
+}
