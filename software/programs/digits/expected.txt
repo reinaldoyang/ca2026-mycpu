@@ -1,0 +1,2 @@
+digits: partition exact
+digit sum: 45

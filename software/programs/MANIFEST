@@ -45,3 +45,6 @@ quiz-arith user     T1
 quiz-sine  user     T1
 quiz-nn    user     T1
 quiz-enc   user     T1
+csrloop    privileged T4
+storeloop  vga        T5
+digits     privileged T3
