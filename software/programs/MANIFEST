@@ -48,3 +48,4 @@ quiz-enc   user     T1
 csrloop    privileged T4
 storeloop  vga        T5
 digits     privileged T3
+hazloop    user     T4
